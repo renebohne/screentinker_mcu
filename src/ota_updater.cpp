@@ -13,7 +13,12 @@
 #include <WiFiClient.h>
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
+#if defined(__has_include) && __has_include(<mbedtls/sha256.h>)
 #include <mbedtls/sha256.h>
+#define OTA_USE_MBEDTLS_SHA256 1
+#else
+#define OTA_USE_MBEDTLS_SHA256 0
+#endif
 
 // Keep confirm control in application code so setup() observes PENDING_VERIFY
 extern "C" bool verifyRollbackLater() {
@@ -23,8 +28,11 @@ extern "C" bool verifyRollbackLater() {
 #include <string>
 #include <stdlib.h>
 #include <stdint.h>
+#define OTA_USE_MBEDTLS_SHA256 0
+#endif
 
-// Standalone SHA-256 implementation for host / simulator
+#if !OTA_USE_MBEDTLS_SHA256
+// Standalone SHA-256 implementation (used on host/simulator and ESP-IDF/MbedTLS 4.x where mbedtls/sha256.h is removed)
 class HostSha256 {
 private:
   uint32_t state[8];
@@ -93,7 +101,7 @@ public:
       memcpy(&buffer[idx], &data[i], len - i);
     }
   }
-  std::string finish() {
+  void finishHex(char hex[65]) {
     uint8_t finalCount[8];
     for (int i = 0; i < 8; ++i) {
       finalCount[i] = (uint8_t)((count * 8) >> ((7 - i) * 8));
@@ -105,13 +113,18 @@ public:
       update(&zero, 1);
     }
     update(finalCount, 8);
-    char hex[65];
     for (int i = 0; i < 8; ++i) {
-      snprintf(&hex[i * 8], 9, "%08x", state[i]);
+      snprintf(&hex[i * 8], 9, "%08x", (unsigned int)state[i]);
     }
     hex[64] = '\0';
+  }
+#ifndef ARDUINO
+  std::string finish() {
+    char hex[65];
+    finishHex(hex);
     return std::string(hex);
   }
+#endif
 };
 #endif
 
@@ -277,9 +290,13 @@ bool ota_perform_update(const char* url, const char* expected_sha256) {
   size_t written = 0;
   uint8_t buff[1024];
 
+#if OTA_USE_MBEDTLS_SHA256
   mbedtls_sha256_context sha_ctx;
   mbedtls_sha256_init(&sha_ctx);
   mbedtls_sha256_starts(&sha_ctx, 0); // 0 = SHA-256
+#else
+  HostSha256 sha_ctx;
+#endif
 
   int lastReport = -1;
   uint32_t lastByteTime = millis();
@@ -292,14 +309,20 @@ bool ota_perform_update(const char* url, const char* expected_sha256) {
       size_t toRead = available < sizeof(buff) ? available : sizeof(buff);
       size_t bytesRead = stream->readBytes(buff, toRead);
       if (bytesRead > 0) {
+#if OTA_USE_MBEDTLS_SHA256
         mbedtls_sha256_update(&sha_ctx, buff, bytesRead);
+#else
+        sha_ctx.update(buff, bytesRead);
+#endif
         size_t bytesWritten = Update.write(buff, bytesRead);
         if (bytesWritten != bytesRead) {
           s_state.status = OTA_STATUS_ERROR;
           snprintf(s_state.error_msg, sizeof(s_state.error_msg), "Flash write failed at offset %u", (unsigned)written);
           diag_log_printf(DIAG_LOG_ERROR, "OTA", "%s", s_state.error_msg);
           Update.abort();
+#if OTA_USE_MBEDTLS_SHA256
           mbedtls_sha256_free(&sha_ctx);
+#endif
           http.end();
           return false;
         }
@@ -317,7 +340,9 @@ bool ota_perform_update(const char* url, const char* expected_sha256) {
         snprintf(s_state.error_msg, sizeof(s_state.error_msg), "Download stalled: timeout waiting for data");
         diag_log_printf(DIAG_LOG_ERROR, "OTA", "%s", s_state.error_msg);
         Update.abort();
+#if OTA_USE_MBEDTLS_SHA256
         mbedtls_sha256_free(&sha_ctx);
+#endif
         http.end();
         return false;
       }
@@ -333,19 +358,25 @@ bool ota_perform_update(const char* url, const char* expected_sha256) {
     snprintf(s_state.error_msg, sizeof(s_state.error_msg), "Incomplete transfer (%u / %d bytes)", (unsigned)written, contentLength);
     diag_log_printf(DIAG_LOG_ERROR, "OTA", "%s", s_state.error_msg);
     Update.abort();
+#if OTA_USE_MBEDTLS_SHA256
     mbedtls_sha256_free(&sha_ctx);
+#endif
     return false;
   }
 
   s_state.status = OTA_STATUS_VERIFYING;
+  char hexOutput[65];
+#if OTA_USE_MBEDTLS_SHA256
   unsigned char output[32];
   mbedtls_sha256_finish(&sha_ctx, output);
   mbedtls_sha256_free(&sha_ctx);
-  char hexOutput[65];
   for (int i = 0; i < 32; i++) {
     snprintf(&hexOutput[i * 2], 3, "%02x", output[i]);
   }
   hexOutput[64] = '\0';
+#else
+  sha_ctx.finishHex(hexOutput);
+#endif
   if (strcasecmp(hexOutput, expected_sha256) != 0) {
     s_state.status = OTA_STATUS_ERROR;
     snprintf(s_state.error_msg, sizeof(s_state.error_msg), "SHA-256 mismatch (expected %s, got %s)", expected_sha256, hexOutput);

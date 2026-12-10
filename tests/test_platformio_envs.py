@@ -9,6 +9,7 @@ Validates:
 """
 
 import configparser
+import os
 import subprocess
 import unittest
 from pathlib import Path
@@ -54,6 +55,10 @@ class TestPlatformIOEnvironments(unittest.TestCase):
             self.assertIn("-DBOARD_HAS_PSRAM", build_flags, f"Missing -DBOARD_HAS_PSRAM in [{env}]")
             self.assertIn(f"-D{exp_flag}", build_flags, f"Missing -D{exp_flag} in [{env}]")
 
+    @unittest.skipIf(
+        os.environ.get("SKIP_FIRMWARE_BUILD") == "1",
+        "Firmware compilation runs in the dedicated CI firmware job",
+    )
     def test_04_firmware_compilation_all_targets(self):
         """Validates that each environment can be compiled by PlatformIO."""
         environments = [

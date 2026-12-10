@@ -39,9 +39,9 @@ jobs:
         run: |
           pip install --upgrade platformio
 
-      - name: Build Seeed reTerminal Sticky Firmware
+      - name: Build All reTerminal Embedded Firmwares (ESP32-S3)
         run: |
-          pio run -e seeed_reterminal_sticky
+          pio run -e seeed_reterminal_sticky -e seeed_reterminal_e1001 -e seeed_reterminal_e1002 -e seeed_reterminal_e1003 -e seeed_reterminal_e1004
 
   simulator-e2e:
     name: Simulator Build & E2E Tests
@@ -81,7 +81,7 @@ jobs:
 
       - name: Run E2E Test Suite against Mock Server
         run: |
-          ./tests/run_tests.sh
+          ./tests/test_github.sh
 
       - name: Upload Test Snapshots on Failure
         if: failure()

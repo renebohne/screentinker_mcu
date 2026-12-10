@@ -1,0 +1,91 @@
+name: Release - Update Web Flasher
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-webflasher
+  cancel-in-progress: false
+
+jobs:
+  update-webflasher:
+    name: Build All Targets & Update Web Flasher
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio
+          key: pio-firmware-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-firmware-${{ runner.os }}-
+
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+
+      - name: Build All 9 Firmware Targets
+        run: |
+          pio run \
+            -e seeed_reterminal_sticky \
+            -e seeed_reterminal_e1001 \
+            -e seeed_reterminal_e1002 \
+            -e seeed_reterminal_e1003 \
+            -e seeed_reterminal_e1004 \
+            -e elecrow_crowpanel_43 \
+            -e seeed_xiao_esp32c6_led \
+            -e seeed_xiao_esp32s3_led \
+            -e seeed_xiao_esp32c3_led
+
+      - name: Update tools/ Web Flasher Binaries & Manifests
+        run: python3 tools/update_webflasher.py
+
+      - name: Commit & Push Updated Web Flasher to main
+        run: |
+          if git diff --quiet tools/; then
+            echo "Web flasher binaries and manifests are already up to date."
+            exit 0
+          fi
+          VERSION=$(python3 -c 'import re; print(re.search(r"FIRMWARE_VERSION\s+\"([^\"]+)\"", open("include/config.h").read()).group(1))')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/
+          git commit -m "chore(webflasher): update binaries and manifests to v${VERSION} [skip ci]"
+          git push origin main
+
+      - name: Ensure Web Flasher URL is in GitHub Release Notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          URL="https://www.rene-bohne.de/screentinker_mcu/"
+          BODY=$(gh release view "$TAG_NAME" --json body --jq '.body' 2>/dev/null || true)
+          if [ -z "$BODY" ]; then
+            echo "No GitHub Release found for $TAG_NAME yet; skipping release notes update."
+            exit 0
+          fi
+          if echo "$BODY" | grep -q "rene-bohne.de/screentinker_mcu"; then
+            echo "Web flasher URL already present in release notes for $TAG_NAME."
+            exit 0
+          fi
+          NEW_BODY=$(printf "## Web Flasher\n\nFlash **%s** directly from Chrome/Edge over USB:\n- **%s**\n\n%s" "$TAG_NAME" "$URL" "$BODY")
+          gh release edit "$TAG_NAME" --notes "$NEW_BODY"

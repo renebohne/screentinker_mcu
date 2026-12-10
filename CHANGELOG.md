@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Released ESP32-S3 native USB D-/D+ pins (`GPIO 19` / `GPIO 20`) via `gpio_reset_pin()` before `Wire.begin()` in `ensureI2C()` and checked `Wire.begin()`'s return value so SHT40 does not fail with `ESP_ERR_INVALID_STATE`.
   - Guarded TI BQ27220 I2C fuel-gauge reads (`0x55`) with `DEVICE_RETERMINAL_STICKY` so E1001–E1004 do not send repeated-START probes to a non-existent fuel gauge.
   - Corrected button, touch, and buzzer pin definitions in `include/pins_e1001.h`, `include/pins_e1002.h`, `include/pins_e1003.h`, and `include/pins_e1004.h` to match Seeed Studio's official `SenseCraft_HMI` hardware configs (removing the GPIO 6 button/LED collision on E1001/E1002 and the GPIO 1 touch/ADC collision on E1003).
+- **Build & CI Reproducibility**:
+  - Pinned `platform` in `platformio.ini` to `pioarduino/platform-espressif32` `55.03.35` (Arduino-ESP32 `3.3.5` / ESP-IDF `5.5.0`) across all ESP32 targets for 1:1 local/CI parity.
+  - Added a built-in SHA-256 fallback in `src/ota_updater.cpp` via `__has_include(<mbedtls/sha256.h>)` for forward compatibility with MbedTLS 4.x toolchains.
 
 ## [1.5.0] - 2026-11-18
 

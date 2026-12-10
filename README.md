@@ -131,6 +131,9 @@ ScreenTinker MCU powers a diverse ecosystem of visual hardware — ranging from 
 - [PlatformIO Core (CLI)](https://platformio.org/) or the PlatformIO IDE extension in VS Code.
 - Optional: NixOS / Nix Flakes shell via `nix-shell` or `nix develop`.
 
+> [!NOTE]
+> **Toolchain Pinning (1:1 Local & CI Parity):** All ESP32 targets in [`platformio.ini`](platformio.ini) are explicitly pinned to `pioarduino/platform-espressif32` **`55.03.35`** (Arduino-ESP32 `3.3.5` / ESP-IDF `5.5.0`). Keeping the platform pinned guarantees identical compiler, ESP-IDF, and Arduino core versions between local builds and GitHub Actions CI, and avoids unexpected upstream toolchain breaks (such as MbedTLS 4.x / GCC 15 C23 incompatibilities in third-party libraries like `ricmoo/QRCode`). When upgrading the platform, bump the pinned release URL in `platformio.ini` intentionally and verify both local builds and CI.
+
 ### Build & Upload Commands
 
 | Target Environment | Description | PlatformIO Command |

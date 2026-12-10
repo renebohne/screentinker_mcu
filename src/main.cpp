@@ -44,17 +44,24 @@ static bool s_wireInitialized = false;
 static bool ensureI2C() {
 #if defined(PIN_I2C_SDA) && defined(PIN_I2C_SCL)
   if (!s_wireInitialized) {
-    Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 100000);
-    s_wireInitialized = true;
+#if defined(DEVICE_RETERMINAL_E1001) || defined(DEVICE_RETERMINAL_E1002) || defined(DEVICE_RETERMINAL_E1003) || defined(DEVICE_RETERMINAL_E1004)
+    // GPIO 19/20 are ESP32-S3 native USB D-/D+ at reset; release them to GPIO/I2C before Wire.begin().
+    gpio_reset_pin((gpio_num_t)PIN_I2C_SDA);
+    gpio_reset_pin((gpio_num_t)PIN_I2C_SCL);
+#endif
+    s_wireInitialized = Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 100000);
+    if (!s_wireInitialized) {
+      Serial.printf("[I2C] Wire.begin(SDA=%d, SCL=%d) failed!\n", PIN_I2C_SDA, PIN_I2C_SCL);
+    }
   }
-  return true;
+  return s_wireInitialized;
 #else
   return false;
 #endif
 }
 
 static int16_t readBq27220Word(uint8_t cmd) {
-#if defined(PIN_I2C_SDA) && defined(PIN_I2C_SCL)
+#if defined(DEVICE_RETERMINAL_STICKY) && defined(PIN_I2C_SDA) && defined(PIN_I2C_SCL)
   if (!ensureI2C()) return -1;
   Wire.beginTransmission(0x55);
   Wire.write(cmd);
@@ -66,6 +73,8 @@ static int16_t readBq27220Word(uint8_t cmd) {
     uint8_t msb = Wire.read();
     return (int16_t)((msb << 8) | lsb);
   }
+#else
+  (void)cmd;
 #endif
   return -1;
 }

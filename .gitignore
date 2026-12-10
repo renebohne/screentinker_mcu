@@ -15,3 +15,4 @@ simulator/build/
 simulator/sim_config.json
 sim_config*.json
 SESSION.md
+temp/

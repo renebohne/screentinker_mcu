@@ -22,12 +22,13 @@
 
 // ─── Peripherals & Power ─────────────────────────────────────────────────────
 #define PIN_LED          16
+#define PIN_BUZZER       45
 #define PIN_BATT_EN      40
 
 // ─── User Buttons ────────────────────────────────────────────────────────────
-#define PIN_BTN_OK       4
-#define PIN_BTN_UP       5
-#define PIN_BTN_DOWN     6
+#define PIN_BTN_OK       3
+#define PIN_BTN_UP       4
+#define PIN_BTN_DOWN     5
 
 // ─── I2C Sensors ─────────────────────────────────────────────────────────────
 #define PIN_I2C_SDA      19
@@ -36,5 +37,5 @@
 // ─── Capacitive Touch (Goodix GT911) ─────────────────────────────────────────
 #define PIN_TOUCH_SDA    19
 #define PIN_TOUCH_SCL    20
-#define PIN_TOUCH_INT    1
-#define PIN_TOUCH_RST    2
+#define PIN_TOUCH_INT    2
+#define PIN_TOUCH_RST    48

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-10
+
+### Fixed
+- **reTerminal E1002 (`ED2208` / `GDEP073E01`) Display Timeout & Init Sequence** ([screentinker#1144](https://github.com/screentinker/screentinker/issues/1144)):
+  - Fixed inverted `BUSY` pin polarity (`busy_level = 0` active-LOW) in `apply_panel_model_config()` (`lib/seeed_epaper/epaper_panel.c`) for `ED2208`, `UC8179` (E1001), `IT8951` (E1003), and `T133A01` (E1004), while keeping `SSD1677` / `SSD2677` (reTerminal Sticky) unchanged.
+  - Updated `lib/seeed_epaper/driver/ed2208.c` to the verified `GDEP073E01` / Spectra 6 init sequence (`0x06`, `0x08`, `0x13`, `0x30`, `0x41`, `0x50`, `0x60`, `0x61` `TRES`, `0x82`, `0x84`, `0x86`, `0xE3`, `0xE0`, `0xE6`) and added the required `0x00` parameter byte to `DRF (0x12)` and `POF (0x02)`.
+  - Fixed `lib/seeed_epaper/driver/t133a01.c` resolution register (`0x13` → `0x61`) and `0x00` parameter bytes for `0x12` / `0x02`.
+  - Added 1bpp→4bpp expansion in `seeed_epaper_panel_write_bitmap()` so 1bpp onboarding, pairing, and setup screens render properly on 4bpp Spectra 6 (`ED2208`, `T133A01`) and Gray16 (`IT8951`) panels.
+  - Increased `DEVICE_FULL_REFRESH_TIME_MS` in `include/device_profile.h` for E1001 (`6000 ms`), E1002 (`35000 ms`), E1003 (`5000 ms`), and E1004 (`35000 ms`) so full refreshes do not prematurely time out.
+- **reTerminal E1001–E1004 I2C / SHT40 & Pinout Fixes**:
+  - Released ESP32-S3 native USB D-/D+ pins (`GPIO 19` / `GPIO 20`) via `gpio_reset_pin()` before `Wire.begin()` in `ensureI2C()` and checked `Wire.begin()`'s return value so SHT40 does not fail with `ESP_ERR_INVALID_STATE`.
+  - Guarded TI BQ27220 I2C fuel-gauge reads (`0x55`) with `DEVICE_RETERMINAL_STICKY` so E1001–E1004 do not send repeated-START probes to a non-existent fuel gauge.
+  - Corrected button, touch, and buzzer pin definitions in `include/pins_e1001.h`, `include/pins_e1002.h`, `include/pins_e1003.h`, and `include/pins_e1004.h` to match Seeed Studio's official `SenseCraft_HMI` hardware configs (removing the GPIO 6 button/LED collision on E1001/E1002 and the GPIO 1 touch/ADC collision on E1003).
+
 ## [1.5.0] - 2026-11-18
 
 *Contributors: [@screentinker](https://github.com/screentinker) (PR [#23](https://github.com/renebohne/screentinker_mcu/pull/23))*

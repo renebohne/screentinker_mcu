@@ -60,23 +60,54 @@ static esp_err_t ed2208_init_mode(seeed_epaper_panel_t *panel, seeed_epaper_refr
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x05), TAG, "btst failed");
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, btst_data, sizeof(btst_data)), TAG, "btst data failed");
 
-    // TCON (0x06)
-    const uint8_t tcon_data[] = {0x6F, 0x1F, 0x1F, 0x22};
-    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x06), TAG, "tcon failed");
+    // Booster Soft Start 2 (0x06)
+    const uint8_t btst2_data[] = {0x6F, 0x1F, 0x16, 0x25};
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x06), TAG, "btst2 failed");
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, btst2_data, sizeof(btst2_data)), TAG, "btst2 data failed");
+
+    // Booster Soft Start 3 (0x08)
+    const uint8_t btst3_data[] = {0x6F, 0x1F, 0x1F, 0x22};
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x08), TAG, "btst3 failed");
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, btst3_data, sizeof(btst3_data)), TAG, "btst3 data failed");
+
+    // IPC (0x13)
+    const uint8_t ipc_data[] = {0x00, 0x04};
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x13), TAG, "ipc failed");
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, ipc_data, sizeof(ipc_data)), TAG, "ipc data failed");
+
+    // PLL Control (0x30)
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x30, 0x02), TAG, "pll failed");
+
+    // Temperature Sensor Calibration (0x41)
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x41, 0x00), TAG, "tse failed");
+
+    // VCOM and Data Interval Setting (0x50)
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x50, 0x3F), TAG, "cdi failed");
+
+    // TCON Setting (0x60)
+    const uint8_t tcon_data[] = {0x02, 0x00};
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x60), TAG, "tcon failed");
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, tcon_data, sizeof(tcon_data)), TAG, "tcon data failed");
 
-    // CDI (0x08)
-    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x08, 0x6F), TAG, "cdi failed");
-
-    // Resolution (0x13): 800 x 480
+    // Resolution Setting / TRES (0x61): 800 x 480
     const uint8_t res_data[] = {
         (uint8_t)(panel->info.width >> 8),
         (uint8_t)(panel->info.width & 0xFF),
         (uint8_t)(panel->info.height >> 8),
         (uint8_t)(panel->info.height & 0xFF),
     };
-    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x13), TAG, "res failed");
-    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, res_data, sizeof(res_data)), TAG, "res data failed");
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x61), TAG, "tres failed");
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, res_data, sizeof(res_data)), TAG, "tres data failed");
+
+    // VCM_DC Setting (0x82), T_VDCS (0x84), AGID (0x86)
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x82, 0x1E), TAG, "vdcs failed");
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x84, 0x01), TAG, "tvdcs failed");
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x86, 0x00), TAG, "agid failed");
+
+    // Power Saving (0xE3), Cascade Setting (0xE0), Force Temperature (0xE6)
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0xE3, 0x2F), TAG, "pws failed");
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0xE0, 0x00), TAG, "ccset failed");
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0xE6, 0x00), TAG, "tsset failed");
 
     // Power ON (0x04)
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x04), TAG, "pon failed");
@@ -117,11 +148,11 @@ static esp_err_t ed2208_refresh(seeed_epaper_panel_t *panel, seeed_epaper_refres
     const uint64_t start_ms = driver_log_ms();
     APP_EPAPER_DEBUG_LOGI(TAG, "refresh start (full AC refresh)");
 
-    // DRF (0x12): Display Refresh
-    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x12), TAG, "drf failed");
+    // DRF (0x12): Display Refresh with 0x00 parameter byte
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x12, 0x00), TAG, "drf failed");
     vTaskDelay(pdMS_TO_TICKS(10));
 
-    // Wait busy (Spectra 6 full AC waveform takes ~14 seconds)
+    // Wait busy (Spectra 6 7.3" full AC waveform takes ~25-30 seconds)
     esp_err_t err = seeed_epaper_panel_wait_ready(panel);
 
     APP_EPAPER_DEBUG_LOGI(TAG, "refresh done: elapsed=%llums err=%s",
@@ -135,8 +166,8 @@ static esp_err_t ed2208_sleep(seeed_epaper_panel_t *panel)
     const uint64_t start_ms = driver_log_ms();
     APP_EPAPER_DEBUG_LOGI(TAG, "sleep start");
 
-    // Power OFF (0x02)
-    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x02), TAG, "pof failed");
+    // Power OFF (0x02) with 0x00 parameter byte
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x02, 0x00), TAG, "pof failed");
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_wait_ready(panel), TAG, "pof wait failed");
 
     // Deep Sleep (0x07) with check byte 0xA5

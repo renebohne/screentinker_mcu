@@ -29,7 +29,7 @@
   #define DEVICE_BUFFER_SIZE               96000
   #define DEVICE_SUPPORTS_PARTIAL_REFRESH  1
   #define DEVICE_SUPPORTS_GRAY4            1
-  #define DEVICE_FULL_REFRESH_TIME_MS      3000
+  #define DEVICE_FULL_REFRESH_TIME_MS      6000
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   350
   #define DEVICE_SUPPORTS_TOUCH            0
   #define DEVICE_SUPPORTS_IMU              0
@@ -46,7 +46,7 @@
   #define DEVICE_BUFFER_SIZE               192000
   #define DEVICE_SUPPORTS_PARTIAL_REFRESH  0
   #define DEVICE_SUPPORTS_GRAY4            0
-  #define DEVICE_FULL_REFRESH_TIME_MS      14000
+  #define DEVICE_FULL_REFRESH_TIME_MS      35000
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   0
   #define DEVICE_SUPPORTS_TOUCH            0
   #define DEVICE_SUPPORTS_IMU              0
@@ -63,7 +63,7 @@
   #define DEVICE_BUFFER_SIZE               1314144
   #define DEVICE_SUPPORTS_PARTIAL_REFRESH  1
   #define DEVICE_SUPPORTS_GRAY4            0
-  #define DEVICE_FULL_REFRESH_TIME_MS      1200
+  #define DEVICE_FULL_REFRESH_TIME_MS      5000
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   180
   #define DEVICE_SUPPORTS_TOUCH            1
   #define DEVICE_SUPPORTS_IMU              0
@@ -80,7 +80,7 @@
   #define DEVICE_BUFFER_SIZE               960000
   #define DEVICE_SUPPORTS_PARTIAL_REFRESH  0
   #define DEVICE_SUPPORTS_GRAY4            0
-  #define DEVICE_FULL_REFRESH_TIME_MS      22000
+  #define DEVICE_FULL_REFRESH_TIME_MS      35000
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   0
   #define DEVICE_SUPPORTS_TOUCH            0
   #define DEVICE_SUPPORTS_IMU              0

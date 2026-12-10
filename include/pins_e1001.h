@@ -6,7 +6,7 @@
 /*
  * Pinout Definitions for Seeed Studio reTerminal E1001
  * MCU: ESP32-S3R8 (ESP32-S3-WROOM-1)
- * Display: 3.97" B/W E-Paper (800x480, SSD1677)
+ * Display: 7.5" B/W E-Paper (800x480, UC8179)
  */
 
 // ─── E-Paper SPI & Control ───────────────────────────────────────────────────
@@ -23,9 +23,9 @@
 #define PIN_BATT_EN      21
 
 // ─── User Buttons ────────────────────────────────────────────────────────────
-#define PIN_BTN_OK       4
-#define PIN_BTN_UP       5
-#define PIN_BTN_DOWN     6
+#define PIN_BTN_OK       3
+#define PIN_BTN_UP       4
+#define PIN_BTN_DOWN     5
 
 // ─── I2C Sensors ─────────────────────────────────────────────────────────────
 #define PIN_I2C_SDA      19

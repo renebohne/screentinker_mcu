@@ -1096,6 +1096,15 @@ static void apply_panel_model_config(seeed_epaper_panel_t *panel, seeed_epaper_p
         panel->config.reset_low_ms = kSsd1677ResetLowMs;
         panel->config.reset_high_ms = kSsd1677ResetHighMs;
         panel->config.busy_level = 1U;
+        return;
+    }
+
+    if (model == SEEED_EPAPER_PANEL_UC8179 ||
+        model == SEEED_EPAPER_PANEL_ED2208 ||
+        model == SEEED_EPAPER_PANEL_IT8951 ||
+        model == SEEED_EPAPER_PANEL_T133A01) {
+        // UC8179, ED2208 (GDEP073E01), IT8951 (HRDY), and T133A01 all use active-LOW BUSY (0=busy, 1=ready).
+        panel->config.busy_level = 0U;
     }
 }
 
@@ -1475,6 +1484,38 @@ esp_err_t seeed_epaper_panel_write_bitmap(seeed_epaper_panel_handle_t panel,
                                 &native,
                                 &native_len);
         ESP_RETURN_ON_ERROR(err, TAG, "build native buffer failed");
+
+        if (panel->info.native_bpp == 4U) {
+            // Expand 1bpp UI buffers (e.g., onboarding/setup screens) to 4bpp for Spectra 6 / Gray16 panels.
+            const size_t mono_stride = packed_mono_stride(aligned.width);
+            const size_t dst_stride = (size_t)((aligned.width + 1U) >> 1);
+            const size_t dst_len = dst_stride * (size_t)aligned.height;
+            const uint8_t white_nib = panel->info.supports_color ? 0x01U : 0x0FU;
+            const uint8_t black_nib = 0x00U;
+            uint8_t *expanded = (uint8_t *)alloc_temp_buffer(dst_len);
+            if (expanded == NULL) {
+                heap_caps_free(native);
+                return ESP_ERR_NO_MEM;
+            }
+            for (uint16_t y = 0; y < aligned.height; y++) {
+                const uint8_t *src_row = native + (size_t)y * mono_stride;
+                uint8_t *dst_row = expanded + (size_t)y * dst_stride;
+                for (uint16_t x = 0; x < aligned.width; x += 2U) {
+                    const uint8_t hi_bit = (src_row[x >> 3] >> (7U - (x & 7U))) & 1U;
+                    const uint8_t hi = hi_bit ? white_nib : black_nib;
+                    uint8_t lo = white_nib;
+                    if ((uint16_t)(x + 1U) < aligned.width) {
+                        const uint16_t x2 = (uint16_t)(x + 1U);
+                        const uint8_t lo_bit = (src_row[x2 >> 3] >> (7U - (x2 & 7U))) & 1U;
+                        lo = lo_bit ? white_nib : black_nib;
+                    }
+                    dst_row[x >> 1] = (uint8_t)((hi << 4) | lo);
+                }
+            }
+            heap_caps_free(native);
+            native = expanded;
+            native_len = dst_len;
+        }
     }
     APP_EPAPER_DEBUG_LOGI(TAG,
              "write_bitmap native buffer ready: len=%u effective_mode=%s mirror_x=%d",

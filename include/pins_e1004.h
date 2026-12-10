@@ -22,12 +22,13 @@
 
 // ─── Peripherals & Power ─────────────────────────────────────────────────────
 #define PIN_LED          48
+#define PIN_BUZZER       45
 #define PIN_BATT_EN      21
 
 // ─── User Buttons ────────────────────────────────────────────────────────────
-#define PIN_BTN_OK       4
-#define PIN_BTN_UP       5
-#define PIN_BTN_DOWN     6
+#define PIN_BTN_OK       5
+#define PIN_BTN_UP       3
+#define PIN_BTN_DOWN     4
 
 // ─── I2C Sensors ─────────────────────────────────────────────────────────────
 #define PIN_I2C_SDA      19

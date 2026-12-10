@@ -45,14 +45,14 @@ static esp_err_t t133a01_init_mode(seeed_epaper_panel_t *panel, seeed_epaper_ref
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x00), TAG, "psr failed");
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, psr_data, sizeof(psr_data)), TAG, "psr data failed");
 
-    // Resolution: 1200 x 1600
+    // Resolution Setting / TRES (0x61): 1200 x 1600
     const uint8_t res_data[] = {
         (uint8_t)(panel->info.width >> 8),
         (uint8_t)(panel->info.width & 0xFF),
         (uint8_t)(panel->info.height >> 8),
         (uint8_t)(panel->info.height & 0xFF),
     };
-    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x13), TAG, "res failed");
+    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x61), TAG, "res failed");
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_data(panel, res_data, sizeof(res_data)), TAG, "res data failed");
 
     // Power ON (0x04)
@@ -93,8 +93,8 @@ static esp_err_t t133a01_refresh(seeed_epaper_panel_t *panel, seeed_epaper_refre
     const uint64_t start_ms = driver_log_ms();
     APP_EPAPER_DEBUG_LOGI(TAG, "refresh start (13.3-inch Spectra 6 full AC refresh)");
 
-    // DRF (0x12)
-    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x12), TAG, "drf failed");
+    // DRF (0x12) with 0x00 parameter byte
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x12, 0x00), TAG, "drf failed");
     vTaskDelay(pdMS_TO_TICKS(10));
 
     // Full AC refresh takes ~22 seconds
@@ -111,8 +111,8 @@ static esp_err_t t133a01_sleep(seeed_epaper_panel_t *panel)
     const uint64_t start_ms = driver_log_ms();
     APP_EPAPER_DEBUG_LOGI(TAG, "sleep start");
 
-    // Power OFF (0x02)
-    ESP_RETURN_ON_ERROR(seeed_epaper_panel_write_command(panel, 0x02), TAG, "pof failed");
+    // Power OFF (0x02) with 0x00 parameter byte
+    ESP_RETURN_ON_ERROR(write_reg8(panel, 0x02, 0x00), TAG, "pof failed");
     ESP_RETURN_ON_ERROR(seeed_epaper_panel_wait_ready(panel), TAG, "pof wait failed");
 
     // Deep Sleep (0x07)

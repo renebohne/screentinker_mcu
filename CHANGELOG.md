@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-12-12
+
+### Added
+- **CrowPanel 4.3" External I2C Expansion (`GPIO_D`)**: Mapped `PIN_I2C_SDA = 37` and `PIN_I2C_SCL = 38` in `include/pins_crowpanel_43.h` so users can attach optional Grove/HY2.0 I2C sensors (such as SHT40) on `GPIO_D`.
+- **Hardware Documentation**: Added `docs/reterminal_e100x_hardware_notes.md` (covering E100X CH340 USB vs. GPIO 19/20 I2C, panel orientation flags, and driver include invariants) and updated `docs/crowpanel_43_hardware_notes.md` with `GPIO_D` I2C details.
+- **Guardrail Unit Tests**: Added `test_07_profile_xiao_led_and_crowpanel_43`, `test_08_explicit_orientation_flags_enforced`, `test_12_4bpp_mirror_x_consistency_with_1bpp_expansion`, `test_13_gpio19_20_i2c_usb_phy_release_guard`, and `test_14_all_driver_sources_include_device_profile`.
+
+### Fixed
+- **reTerminal E1002 Orientation & Mirroring** ([screentinker#1144](https://github.com/screentinker/screentinker/issues/1144)):
+  - Set `DEVICE_PANEL_REQUIRES_180 = 0` and `DEVICE_PANEL_MIRROR_X = 0` for `DEVICE_RETERMINAL_E1002` in `include/device_profile.h`, fixing both mirrored local onboarding/pairing screens and 180°-rotated Spectra 6 server frames.
+  - Updated `seeed_epaper_panel_write_bitmap()` (`lib/seeed_epaper/epaper_panel.c`) to honor `panel->config.mirror_x` uniformly on 4bpp (`SPECTRA6` / `GRAY16`) frames as well as 1bpp UI frames.
+  - Replaced silent Sticky orientation fallbacks in `include/device_profile.h` with explicit per-board declarations and `#error` guards.
+- **SHT40 & IMU Sensor Initialization Across All Targets** ([screentinker#1144](https://github.com/screentinker/screentinker/issues/1144)):
+  - Added missing `#include "device_profile.h"` to `src/sht40_driver.cpp` and `src/imu_driver.cpp` (previously `PIN_I2C_SDA`/`PIN_I2C_SCL` were undefined in those translation units, silently disabling SHT40 on all boards and IMU on Sticky since `0f44c86f`). Verified live on reTerminal Sticky (`SHT40` + `LSM6DS3TR-C` IMU).
+  - Explicitly disconnected the ESP32-S3 internal `USB_SERIAL_JTAG` PHY (`usb_serial_jtag_ll_phy_enable_pad(false)`, `dp_pullup = 0`) on E1001–E1004 GPIO 19/20 in `ensureI2C()` before `Wire.begin()`, and added an I2C bus scan diagnostic log when `sht40_init()` fails at boot.
+- **Sync Log Color Mode Label**: Replaced inline ternary with `colorModeName()` in `src/main.cpp` so Spectra 6 and Gray16 frames log `colorMode=spectra6` / `gray16` instead of `mono`.
+
 ## [1.6.0] - 2026-12-10
 
 ### Fixed

@@ -1,6 +1,6 @@
 #pragma once
 
-#define FIRMWARE_VERSION      "1.6.0"
+#define FIRMWARE_VERSION      "1.6.1"
 
 // ─── Network & Wi-Fi Configuration ───────────────────────────────────────────
 #define WIFI_SSID             "Your-WiFi-SSID"

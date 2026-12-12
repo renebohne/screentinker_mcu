@@ -1,4 +1,5 @@
 #include "imu_driver.h"
+#include "device_profile.h"
 #include <stdlib.h>
 
 #ifdef ARDUINO

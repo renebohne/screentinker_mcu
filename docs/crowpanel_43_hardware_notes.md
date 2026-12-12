@@ -32,3 +32,9 @@ On the CrowPanel 4.3" PCB, the 16-bit parallel RGB bus consumes 20 GPIOs. To fit
 ### Decision:
 - **Current State**: Touch is disabled (`PIN_TOUCH_CS = -1`). The physical BOOT button on GPIO 0 is dedicated to opening the menu (short press), stepping through items (short press), and executing selections (long press > 1.2s).
 - **Future Touch Re-activation**: If touch is to be combined with the BOOT button, GPIO 0 must be handled in Open-Drain mode or driven LOW exclusively upon detecting a pen interrupt on `PIN_TOUCH_INT` (GPIO 36, active LOW), then immediately released back to input.
+
+---
+
+## External I2C Sensors (`GPIO_D` Expansion Port)
+- Because the CrowPanel 4.3" Basic uses **Quad PSRAM** (`N4R2`), `GPIO 37` and `GPIO 38` are free and exposed on the 4-pin HY2.0 / Grove-compatible **`GPIO_D`** connector.
+- The firmware maps **`PIN_I2C_SDA = 37`** and **`PIN_I2C_SCL = 38`** (`I2C0` at 100 kHz), enabling optional external I2C sensors such as a Grove **SHT40** temperature/humidity sensor without affecting operation when nothing is connected.

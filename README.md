@@ -64,7 +64,7 @@ ScreenTinker MCU powers a diverse ecosystem of visual hardware — ranging from 
 | **reTerminal E1003** | E-Paper | 1872×1404 | 4bpp Gray16 | IT8951 | SHT40, Touchscreen (GT911), RTC, MicroSD |
 | **reTerminal E1004** | E-Paper | 1200×1600 | 4bpp Spectra 6 | T133A01 | SHT40, RTC PCF8563, MicroSD |
 | **XIAO LED (C6 / S3 / C3)** | Smart LED | Arbitrary (5×1 to 128×64) | 24bpp RGB888 | WS2812B / SK6812 | 5V Level Shifter, Grove I2C, Optional SSD1306 OLED |
-| **CrowPanel 4.3" HMI** | RGB LCD | 480×272 | 16bpp RGB565 | NV3047 (16-bit Parallel) | ESP32-S3 (2MB Quad PSRAM), MicroSD, BOOT Button |
+| **CrowPanel 4.3" HMI** | RGB LCD | 480×272 | 16bpp RGB565 | NV3047 (16-bit Parallel) | ESP32-S3 (2MB Quad PSRAM), MicroSD, BOOT Button, Grove I2C (`GPIO_D`: 37/38) |
 
 > [!NOTE]
 > `reTerminal Sticky`, `CrowPanel 4.3" HMI`, and `XIAO LED (C6/S3/C3)` are verified on physical hardware. The `reTerminal E1001–E1004` profiles are aligned with Seeed Studio's `SenseCraft_HMI` and OpenDisplay specifications; community hardware testing and feedback are very welcome while we await E100X hardware units.
@@ -72,6 +72,7 @@ ScreenTinker MCU powers a diverse ecosystem of visual hardware — ranging from 
 > [!TIP]
 > - For building and configuring addressable LED strips and matrices, see the [**LED Mode Master Documentation**](docs/led_mode_guide.md) and [**LED Matrix Wiring & Mapping Guide**](docs/led_matrix_wiring_guide.md).
 > - For hardware architecture and pinout details on the CrowPanel 4.3" RGB LCD, see the [**CrowPanel 4.3" Hardware Notes**](docs/crowpanel_43_hardware_notes.md).
+> - For USB/I2C (`GPIO 19/20`) and panel orientation details on the reTerminal E1001–E1004 series, see the [**reTerminal E100X Hardware Notes**](docs/reterminal_e100x_hardware_notes.md).
 
 ---
 

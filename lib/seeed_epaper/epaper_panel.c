@@ -1473,7 +1473,27 @@ esp_err_t seeed_epaper_panel_write_bitmap(seeed_epaper_panel_handle_t panel,
         native_len = src_stride_bytes * aligned.height;
         native = (uint8_t *)alloc_temp_buffer(native_len);
         ESP_RETURN_ON_FALSE(native != NULL, ESP_ERR_NO_MEM, TAG, "alloc native buffer failed");
-        memcpy(native, pixels, native_len);
+        if (!panel->config.mirror_x) {
+            memcpy(native, pixels, native_len);
+        } else {
+            // Honor mirror_x uniformly for 4bpp panels so native 4bpp frames match 1bpp->4bpp UI frames.
+            const uint8_t *src_bytes = (const uint8_t *)pixels;
+            memset(native, 0, native_len);
+            for (uint16_t y = 0; y < aligned.height; ++y) {
+                const uint8_t *src_row = src_bytes + (size_t)y * src_stride_bytes;
+                uint8_t *dst_row = native + (size_t)y * src_stride_bytes;
+                for (uint16_t x = 0; x < aligned.width; ++x) {
+                    const uint8_t sb = src_row[x >> 1];
+                    const uint8_t nib = (x & 1U) ? (uint8_t)(sb & 0x0FU) : (uint8_t)(sb >> 4);
+                    const uint16_t dx = (uint16_t)(aligned.width - 1U - x);
+                    if (dx & 1U) {
+                        dst_row[dx >> 1] |= (uint8_t)(nib & 0x0FU);
+                    } else {
+                        dst_row[dx >> 1] |= (uint8_t)(nib << 4);
+                    }
+                }
+            }
+        }
     } else {
         err = build_native_1bpp(&clipped,
                                 &aligned,

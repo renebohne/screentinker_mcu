@@ -138,6 +138,8 @@ class TestDeviceProfiles(unittest.TestCase):
             assert(PIN_LED == 6);
             assert(PIN_BUZZER == 45);
             assert(PIN_BATT_EN == 21);
+            assert(DEVICE_PANEL_REQUIRES_180 == 0);
+            assert(DEVICE_PANEL_MIRROR_X == 0);
             assert(strcmp(DEVICE_PROFILE_NAME, "e1002") == 0);
             return 0;
         }
@@ -198,12 +200,56 @@ class TestDeviceProfiles(unittest.TestCase):
             assert(PIN_EPD_ENABLE == 12);
             assert(PIN_LED == 48);
             assert(PIN_BATT_EN == 21);
+            assert(DEVICE_PANEL_REQUIRES_180 == 1);
+            assert(DEVICE_PANEL_MIRROR_X == 1);
             assert(strcmp(DEVICE_PROFILE_NAME, "e1004") == 0);
             return 0;
         }
         """
         res = run_cpp_test(code, "-DDEVICE_RETERMINAL_E1004")
         self.assertEqual(res.returncode, 0, f"Compilation or assertion failed:\n{res.stderr}\n{res.stdout}")
+
+    def test_07_profile_xiao_led_and_crowpanel_43(self):
+        """Tests DEVICE_XIAO_LED and DEVICE_CROWPANEL_43 explicit orientation flags and color modes."""
+        xiao_code = r"""
+        #include "device_profile.h"
+        #include <cassert>
+        #include <cstring>
+        int main() {
+            assert(DEVICE_COLOR_MODE == COLOR_MODE_RGB888);
+            assert(DEVICE_PANEL_REQUIRES_180 == 0);
+            assert(DEVICE_PANEL_MIRROR_X == 0);
+            assert(strcmp(DEVICE_PROFILE_NAME, "xiao_led") == 0);
+            return 0;
+        }
+        """
+        res_xiao = run_cpp_test(xiao_code, "-DDEVICE_XIAO_LED")
+        self.assertEqual(res_xiao.returncode, 0, f"XIAO LED profile failed:\n{res_xiao.stderr}\n{res_xiao.stdout}")
+
+        crow_code = r"""
+        #include "device_profile.h"
+        #include <cassert>
+        #include <cstring>
+        int main() {
+            assert(DEVICE_DISPLAY_WIDTH == 480);
+            assert(DEVICE_DISPLAY_HEIGHT == 272);
+            assert(DEVICE_COLOR_MODE == COLOR_MODE_RGB565);
+            assert(DEVICE_PANEL_REQUIRES_180 == 0);
+            assert(DEVICE_PANEL_MIRROR_X == 0);
+            assert(PIN_I2C_SDA == 37);
+            assert(PIN_I2C_SCL == 38);
+            assert(strcmp(DEVICE_PROFILE_NAME, "crowpanel_43") == 0);
+            return 0;
+        }
+        """
+        res_crow = run_cpp_test(crow_code, "-DDEVICE_CROWPANEL_43")
+        self.assertEqual(res_crow.returncode, 0, f"CrowPanel 4.3 profile failed:\n{res_crow.stderr}\n{res_crow.stdout}")
+
+    def test_08_explicit_orientation_flags_enforced(self):
+        """Ensures device_profile.h uses #error guards so new profiles cannot silently inherit Sticky's orientation flags."""
+        dev_profile = (INCLUDE_DIR / "device_profile.h").read_text()
+        self.assertIn('#error "Board profile must explicitly define DEVICE_PANEL_REQUIRES_180', dev_profile)
+        self.assertIn('#error "Board profile must explicitly define DEVICE_PANEL_MIRROR_X', dev_profile)
 
 
 if __name__ == "__main__":

@@ -33,6 +33,8 @@
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   350
   #define DEVICE_SUPPORTS_TOUCH            0
   #define DEVICE_SUPPORTS_IMU              0
+  #define DEVICE_PANEL_REQUIRES_180        1
+  #define DEVICE_PANEL_MIRROR_X            1
 
 #elif defined(DEVICE_RETERMINAL_E1002)
   #include "pins_e1002.h"
@@ -50,6 +52,8 @@
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   0
   #define DEVICE_SUPPORTS_TOUCH            0
   #define DEVICE_SUPPORTS_IMU              0
+  #define DEVICE_PANEL_REQUIRES_180        0
+  #define DEVICE_PANEL_MIRROR_X            0
 
 #elif defined(DEVICE_RETERMINAL_E1003)
   #include "pins_e1003.h"
@@ -67,6 +71,8 @@
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   180
   #define DEVICE_SUPPORTS_TOUCH            1
   #define DEVICE_SUPPORTS_IMU              0
+  #define DEVICE_PANEL_REQUIRES_180        1
+  #define DEVICE_PANEL_MIRROR_X            1
 
 #elif defined(DEVICE_RETERMINAL_E1004)
   #include "pins_e1004.h"
@@ -84,6 +90,8 @@
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   0
   #define DEVICE_SUPPORTS_TOUCH            0
   #define DEVICE_SUPPORTS_IMU              0
+  #define DEVICE_PANEL_REQUIRES_180        1
+  #define DEVICE_PANEL_MIRROR_X            1
 
 #elif defined(DEVICE_XIAO_LED)
   #include "pins_xiao_led.h"
@@ -102,6 +110,8 @@
   #define DEVICE_SUPPORTS_TOUCH            0
   #define DEVICE_SUPPORTS_IMU              0
   #define DEVICE_IS_LED_STRIP              1
+  #define DEVICE_PANEL_REQUIRES_180        0
+  #define DEVICE_PANEL_MIRROR_X            0
 
 #elif defined(DEVICE_CROWPANEL_43)
   #include "pins_crowpanel_43.h"
@@ -120,6 +130,8 @@
   #define DEVICE_SUPPORTS_TOUCH            1
   #define DEVICE_SUPPORTS_IMU              0
   #define DEVICE_IS_RGB_LCD                1
+  #define DEVICE_PANEL_REQUIRES_180        0
+  #define DEVICE_PANEL_MIRROR_X            0
 
 #else
   // Default Target: Seeed Studio reTerminal Sticky
@@ -141,23 +153,19 @@
   #define DEVICE_PARTIAL_REFRESH_TIME_MS   350
   #define DEVICE_SUPPORTS_TOUCH            1
   #define DEVICE_SUPPORTS_IMU              1
+  #define DEVICE_PANEL_REQUIRES_180        1
+  #define DEVICE_PANEL_MIRROR_X            1
 #endif
 
 // ─── Panel Orientation & Hardware Fallbacks ──────────────────────────────────
+// Every board profile above must explicitly declare DEVICE_PANEL_REQUIRES_180
+// and DEVICE_PANEL_MIRROR_X rather than silently inheriting Sticky's panel quirks.
 #ifndef DEVICE_PANEL_REQUIRES_180
-  #if defined(DEVICE_IS_RGB_LCD) || defined(DEVICE_IS_LED_STRIP)
-    #define DEVICE_PANEL_REQUIRES_180      0
-  #else
-    #define DEVICE_PANEL_REQUIRES_180      1
-  #endif
+  #error "Board profile must explicitly define DEVICE_PANEL_REQUIRES_180 (0 or 1)"
 #endif
 
 #ifndef DEVICE_PANEL_MIRROR_X
-  #if defined(DEVICE_IS_RGB_LCD) || defined(DEVICE_IS_LED_STRIP)
-    #define DEVICE_PANEL_MIRROR_X          0
-  #else
-    #define DEVICE_PANEL_MIRROR_X          1
-  #endif
+  #error "Board profile must explicitly define DEVICE_PANEL_MIRROR_X (0 or 1)"
 #endif
 
 // ─── Default Fallbacks for Optional Hardware Pins ─────────────────────────────

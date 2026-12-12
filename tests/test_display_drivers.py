@@ -308,6 +308,82 @@ class TestDisplayDrivers(unittest.TestCase):
         io_x = panel_w - (area_x + area_w)
         self.assertEqual(io_x, 500)
 
+    def test_12_4bpp_mirror_x_consistency_with_1bpp_expansion(self):
+        """Verifies 4bpp (Spectra6/Gray16) honors mirror_x and matches 1bpp->4bpp expansion order."""
+        epaper_panel_c = (LIB_EPAPER / "epaper_panel.c").read_text()
+        start = epaper_panel_c.index("input_format == SEEED_EPAPER_PIXEL_FORMAT_SPECTRA6")
+        end = epaper_panel_c.index("build_native_1bpp(", start)
+        spectra_block = epaper_panel_c[start:end]
+        self.assertIn("panel->config.mirror_x", spectra_block,
+                      "4bpp SPECTRA6/GRAY16 write path must honor panel->config.mirror_x so server frames match 1bpp UI screens")
+
+        # Verify 1bpp->mirror->expand4bpp == 1bpp->expand4bpp->mirror4bpp for an 8-pixel row:
+        # 1bpp row: 10110001 (0xB1), white=0x1, black=0x0
+        def mirror_1bpp_byte(val):
+            val = ((val & 0xF0) >> 4) | ((val & 0x0F) << 4)
+            val = ((val & 0xCC) >> 2) | ((val & 0x33) << 2)
+            val = ((val & 0xAA) >> 1) | ((val & 0x55) << 1)
+            return val
+
+        def expand_1bpp_row_to_4bpp(row_byte, white_nib=0x1, black_nib=0x0):
+            out = bytearray(4)
+            for x in range(0, 8, 2):
+                hi = white_nib if ((row_byte >> (7 - x)) & 1) else black_nib
+                lo = white_nib if ((row_byte >> (7 - (x + 1))) & 1) else black_nib
+                out[x >> 1] = (hi << 4) | lo
+            return out
+
+        def mirror_4bpp_row(row_bytes, width):
+            out = bytearray(len(row_bytes))
+            for x in range(width):
+                sb = row_bytes[x >> 1]
+                nib = (sb & 0x0F) if (x & 1) else (sb >> 4)
+                dx = width - 1 - x
+                if dx & 1:
+                    out[dx >> 1] |= (nib & 0x0F)
+                else:
+                    out[dx >> 1] |= (nib << 4)
+            return out
+
+        path_1bpp_ui = expand_1bpp_row_to_4bpp(mirror_1bpp_byte(0xB1))
+        path_4bpp_srv = mirror_4bpp_row(expand_1bpp_row_to_4bpp(0xB1), 8)
+        self.assertEqual(path_1bpp_ui, path_4bpp_srv)
+
+    def test_13_gpio19_20_i2c_usb_phy_release_guard(self):
+        """Verifies every E100X profile using GPIO 19/20 for I2C disables the ESP32-S3 USB-Serial-JTAG PHY."""
+        main_cpp = (REPO_ROOT / "src" / "main.cpp").read_text()
+        self.assertIn("usb_serial_jtag_ll_phy_enable_pad(false)", main_cpp)
+        self.assertIn("colorModeName(", main_cpp)
+
+        # Every pins_e100*.h using GPIO 19/20 must be covered by the USB PHY release guard in main.cpp
+        for pins_file, macro in [
+            ("pins_e1001.h", "DEVICE_RETERMINAL_E1001"),
+            ("pins_e1002.h", "DEVICE_RETERMINAL_E1002"),
+            ("pins_e1003.h", "DEVICE_RETERMINAL_E1003"),
+            ("pins_e1004.h", "DEVICE_RETERMINAL_E1004"),
+        ]:
+            content = (INCLUDE_DIR / pins_file).read_text()
+            if "PIN_I2C_SDA      19" in content or "PIN_I2C_SCL      20" in content:
+                self.assertIn(macro, main_cpp, f"{macro} uses GPIO 19/20 for I2C and must be guarded in main.cpp")
+
+    def test_14_all_driver_sources_include_device_profile(self):
+        """Ensures every src/*.cpp referencing PIN_* or DEVICE_* includes device_profile.h (directly or via its header)."""
+        import re
+        src_dir = REPO_ROOT / "src"
+        for cpp_file in sorted(src_dir.glob("*.cpp")):
+            text = cpp_file.read_text()
+            if not re.search(r"\b(PIN_|DEVICE_)[A-Z0-9_]+", text):
+                continue
+            has_profile = '#include "device_profile.h"' in text
+            if not has_profile:
+                hdr = INCLUDE_DIR / f"{cpp_file.stem}.h"
+                if hdr.exists() and '#include "device_profile.h"' in hdr.read_text():
+                    has_profile = True
+            self.assertTrue(
+                has_profile,
+                f"{cpp_file.name} references PIN_*/DEVICE_* macros without including device_profile.h",
+            )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

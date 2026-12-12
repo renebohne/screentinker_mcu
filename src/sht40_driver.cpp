@@ -1,4 +1,5 @@
 #include "sht40_driver.h"
+#include "device_profile.h"
 
 uint8_t sht40_crc8(const uint8_t* data, uint16_t len) {
   uint8_t crc = 0xFF;

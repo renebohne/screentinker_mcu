@@ -75,9 +75,12 @@
 // ─── Physical Buttons & Audio ─────────────────────────────────────────────────
 #define PIN_BTN_BOOT      0   // Physical BOOT Button on GPIO 0 (Active LOW)
 #define PIN_BTN_OK        PIN_BTN_BOOT
-#define PIN_BTN_USER      38  // Secondary User / Grove expansion pin
 #define PIN_BTN_UP        -1
 #define PIN_BTN_DOWN      -1
 #define PIN_I2S_DOUT      20
 #define PIN_I2S_BCLK      35
 #define PIN_I2S_LRC       19
+
+// ─── External I2C Expansion (GPIO_D, HY2.0-4P / Grove-compatible) ──────────────
+#define PIN_I2C_SDA       37  // GPIO_D -> I2C0 SDA (optional external SHT40, etc.)
+#define PIN_I2C_SCL       38  // GPIO_D -> I2C0 SCL

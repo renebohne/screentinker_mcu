@@ -38,6 +38,21 @@ extern "C" {
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <Wire.h>
+#if defined(DEVICE_RETERMINAL_E1001) || defined(DEVICE_RETERMINAL_E1002) || defined(DEVICE_RETERMINAL_E1003) || defined(DEVICE_RETERMINAL_E1004)
+#include "hal/usb_serial_jtag_ll.h"
+#endif
+
+static const char* colorModeName(uint8_t mode) {
+  switch (mode) {
+    case COLOR_MODE_1BPP_MONO: return "mono";
+    case COLOR_MODE_GRAY4:     return "gray4";
+    case COLOR_MODE_GRAY16:    return "gray16";
+    case COLOR_MODE_SPECTRA6:  return "spectra6";
+    case COLOR_MODE_RGB888:    return "rgb888";
+    case COLOR_MODE_RGB565:    return "rgb565";
+    default:                   return "unknown";
+  }
+}
 
 // ─── Hardware I2C & Fuel Gauge (TI BQ27220) ──────────────────────────────────
 static bool s_wireInitialized = false;
@@ -45,7 +60,12 @@ static bool ensureI2C() {
 #if defined(PIN_I2C_SDA) && defined(PIN_I2C_SCL)
   if (!s_wireInitialized) {
 #if defined(DEVICE_RETERMINAL_E1001) || defined(DEVICE_RETERMINAL_E1002) || defined(DEVICE_RETERMINAL_E1003) || defined(DEVICE_RETERMINAL_E1004)
-    // GPIO 19/20 are ESP32-S3 native USB D-/D+ at reset; release them to GPIO/I2C before Wire.begin().
+    // GPIO 19/20 are ESP32-S3 native USB D-/D+ at reset. E100X routes USB-C through an
+    // external UART bridge, so disconnect the internal USB-Serial-JTAG PHY pads and D+
+    // pull-up before resetting GPIO 19/20 for I2C0 (SHT40 / RTC / touch).
+    usb_serial_jtag_ll_phy_enable_pad(false);
+    usb_serial_jtag_ll_phy_disable_pull_override();
+    USB_SERIAL_JTAG.conf0.dp_pullup = 0;
     gpio_reset_pin((gpio_num_t)PIN_I2C_SDA);
     gpio_reset_pin((gpio_num_t)PIN_I2C_SCL);
 #endif
@@ -2018,10 +2038,7 @@ void fetchAndRender(bool forceRefresh, int requestedItemIndex) {
 
     http.end();
     Serial.printf("[Sync] Received %u / %u bytes (colorMode=%s).\n",
-                  totalReceived, expectedSize,
-                  (activeColorMode == COLOR_MODE_GRAY4) ? "gray4" :
-                  ((activeColorMode == COLOR_MODE_RGB888) ? "rgb888" :
-                  ((activeColorMode == COLOR_MODE_RGB565) ? "rgb565" : "mono")));
+                  totalReceived, expectedSize, colorModeName(activeColorMode));
 
 #if defined(DEVICE_IS_LED_STRIP)
     if (totalReceived > 0) {
@@ -3138,7 +3155,22 @@ void setup() {
   if (sht40_init()) {
     Serial.println("[SHT40] Sensirion SHT40 temperature & humidity sensor initialized.");
   } else {
-    Serial.println("[SHT40] Sensor not detected on I2C bus.");
+    String foundAddrs = "";
+#if defined(PIN_I2C_SDA) && defined(PIN_I2C_SCL)
+    if (s_wireInitialized) {
+      for (uint8_t addr = 0x08; addr <= 0x77; ++addr) {
+        Wire.beginTransmission(addr);
+        if (Wire.endTransmission() == 0) {
+          char hexBuf[8];
+          snprintf(hexBuf, sizeof(hexBuf), "0x%02X", addr);
+          if (foundAddrs.length() > 0) foundAddrs += ",";
+          foundAddrs += hexBuf;
+        }
+      }
+    }
+#endif
+    Serial.printf("[SHT40] Sensor not detected on I2C bus (scan: %s).\n",
+                  foundAddrs.length() > 0 ? foundAddrs.c_str() : "none");
   }
 
 #if DEVICE_SUPPORTS_IMU

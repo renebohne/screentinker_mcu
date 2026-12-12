@@ -71,6 +71,33 @@ jobs:
           git commit -m "chore(webflasher): update binaries and manifests to v${VERSION} [skip ci]"
           git push origin main
 
+      - name: Upload Firmware Binaries to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            echo "No GitHub Release found for $TAG_NAME yet; skipping asset upload."
+            exit 0
+          fi
+          STAGE=$(mktemp -d)
+          cp tools/firmware.bin tools/bootloader.bin tools/boot_app0.bin tools/partitions.bin "$STAGE/"
+          for env in \
+            seeed_reterminal_sticky \
+            seeed_reterminal_e1001 \
+            seeed_reterminal_e1002 \
+            seeed_reterminal_e1003 \
+            seeed_reterminal_e1004 \
+            elecrow_crowpanel_43 \
+            seeed_xiao_esp32c6_led \
+            seeed_xiao_esp32s3_led \
+            seeed_xiao_esp32c3_led; do
+            cp "tools/bin/$env/firmware.bin" "$STAGE/firmware-${env}.bin"
+          done
+          gh release upload "$TAG_NAME" "$STAGE"/*.bin --clobber
+          rm -rf "$STAGE"
+
       - name: Ensure Web Flasher URL is in GitHub Release Notes
         if: startsWith(github.ref, 'refs/tags/v')
         env:
